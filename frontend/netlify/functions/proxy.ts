@@ -8,14 +8,14 @@
    Deployed at: /.netlify/functions/proxy
    Rewritten from /api/* via netlify.toml [[redirects]]
 ------------------------------------------------------------------ */
-import type { Handler, HandlerEvent, HandlerContext } from "@netlify/functions";
+import type { Handler, HandlerEvent, HandlerContext, HandlerResponse } from "@netlify/functions";
 import https from "https";
 import http from "http";
 import { URL } from "url";
 
 const BACKEND = (process.env.BACKEND_API_URL ?? "").replace(/\/$/, "");
 
-export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext) => {
+export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext): Promise<HandlerResponse> => {
   if (!BACKEND) {
     return { statusCode: 503, body: JSON.stringify({ error: "BACKEND_API_URL is not configured." }) };
   }
@@ -38,7 +38,7 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
     },
   };
 
-  return new Promise((resolve) => {
+  return new Promise<HandlerResponse>((resolve) => {
     const req = transport.request(reqOptions, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
