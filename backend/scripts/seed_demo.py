@@ -67,11 +67,17 @@ def ensure_demo_user():
     if not user:
         ok, err = auth.register("demo", "demo1234", "demo@smartmeet.local")
         if not ok:
-            raise RuntimeError(err)
+            import logging
+            logging.getLogger("uvicorn").warning(f"Could not register demo user: {err}")
         user = db.get_user_by_username("demo")
-    if not db.list_meetings(user.id):
-        n = seed_for_user(user.id)
-        print(f"Seeded {n} demo meetings for user 'demo'.")
+    if user:
+        try:
+            if not db.list_meetings(user.id):
+                n = seed_for_user(user.id)
+                print(f"Seeded {n} demo meetings for user 'demo'.")
+        except Exception as exc:
+            import logging
+            logging.getLogger("uvicorn").warning(f"Could not seed sample meetings: {exc}")
     return user
 
 

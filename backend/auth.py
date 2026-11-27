@@ -33,7 +33,11 @@ def register(username: str, password: str, email: str = "") -> tuple[bool, str]:
 
 
 def authenticate(username: str, password: str) -> Optional[dict]:
-    user = db.get_user_by_username(username.strip().lower())
-    if user and verify_password(password, user.password_hash):
-        return {"id": user.id, "username": user.username, "email": user.email}
+    try:
+        user = db.get_user_by_username(username.strip().lower())
+        if user and verify_password(password, user.password_hash):
+            return {"id": user.id, "username": user.username, "email": user.email or ""}
+    except Exception as e:
+        import logging
+        logging.getLogger("uvicorn").error(f"Authentication exception: {e}")
     return None
