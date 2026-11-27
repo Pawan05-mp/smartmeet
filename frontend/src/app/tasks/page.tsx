@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { tasksApi, TaskItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Save, PushPin, Bell, Calendar } from "lucide-react";
+import { Save, Pin, Bell, Calendar } from "lucide-react";
 
 const STATUSES = ["Pending", "In Progress", "Completed", "Overdue"];
 const PRIORITIES = ["", "high", "medium", "low"];
@@ -157,7 +157,7 @@ export default function TasksPage() {
           <Save size={15} /> {saving ? "Saving…" : "Save changes"}
         </button>
         <button className="btn-secondary" disabled={!selTasks.length} onClick={pushTrello}>
-          <PushPin size={15} /> Push to Trello ({selTasks.length})
+          <Pin size={15} /> Push to Trello ({selTasks.length})
         </button>
         <button className="btn-secondary" disabled={!selTasks.length} onClick={downloadIcs}>
           <Calendar size={15} /> .ics for selected
