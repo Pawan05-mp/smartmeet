@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams, useRouter } from "next/navigation";
 import { meetingsApi } from "@/lib/api";
@@ -9,6 +9,14 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Search, Download, Trash2, AlertTriangle } from "lucide-react";
 
 export default function MeetingsPage() {
+  return (
+    <Suspense fallback={<div className="text-slate-400 text-sm">Loading meetings…</div>}>
+      <MeetingsContent />
+    </Suspense>
+  );
+}
+
+function MeetingsContent() {
   const { user } = useAuth();
   const router = useRouter();
   const sp = useSearchParams();
