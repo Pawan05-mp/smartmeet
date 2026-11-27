@@ -111,6 +111,8 @@ async def upload_meeting(
         raise HTTPException(status_code=503, detail=str(e))
     except transcribe.TranscriptionError as e:
         raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Transcription failed: {e}")
 
     source_type = "video" if ext in config.VIDEO_EXTS else "audio"
     return UploadResponse(source_type=source_type, **result)

@@ -74,7 +74,8 @@ function Stage1({ setStage, setWiz, setErr }: any) {
                language: d.language, filename: file.name });
       setStage(2);
     } catch (e: any) {
-      setErr(e?.response?.data?.detail ?? "Upload/transcription failed.");
+      const msg = e?.response?.data?.detail || e?.response?.data?.error || (typeof e?.response?.data === "string" ? e.response.data : "") || e?.message || "Upload/transcription failed.";
+      setErr(typeof msg === "string" ? msg : JSON.stringify(msg));
     } finally { setLoading(false); }
   };
 

@@ -3,7 +3,7 @@
 Run locally:
     uvicorn main:app --reload --port 8000
 
-Endpoints are mounted under /api/* from backend/api/ modules.
+Endpoints are mounted under /api/* and root /* for seamless reverse proxying.
 """
 from __future__ import annotations
 
@@ -33,10 +33,11 @@ app = FastAPI(
 
 # ---------------------------------------------------------------------------
 # CORS — allow the Netlify frontend (and local dev) to call this API.
-# Set ALLOWED_ORIGINS in .env, e.g. "https://smartmeet.netlify.app,http://localhost:3000"
 # ---------------------------------------------------------------------------
-_raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000")
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [o.strip() for o in _raw_origins.replace(",", " ").split() if o.strip()]
+if not allowed_origins or "*" in allowed_origins:
+    allowed_origins = ["*"]
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,16 +48,18 @@ app.add_middleware(
 )
 
 # ---------------------------------------------------------------------------
-# Routers
+# Routers — mounted with /api prefix AND without /api prefix for complete resilience
 # ---------------------------------------------------------------------------
-app.include_router(auth_router.router, prefix="/api/auth", tags=["auth"])
-app.include_router(dashboard_router.router, prefix="/api/dashboard", tags=["dashboard"])
-app.include_router(meetings_router.router, prefix="/api/meetings", tags=["meetings"])
-app.include_router(tasks_router.router, prefix="/api/tasks", tags=["tasks"])
-app.include_router(settings_router.router, prefix="/api/settings", tags=["settings"])
-app.include_router(integrations_router.router, prefix="/api/integrations", tags=["integrations"])
+for prefix in ("/api", ""):
+    app.include_router(auth_router.router, prefix=f"{prefix}/auth", tags=["auth"])
+    app.include_router(dashboard_router.router, prefix=f"{prefix}/dashboard", tags=["dashboard"])
+    app.include_router(meetings_router.router, prefix=f"{prefix}/meetings", tags=["meetings"])
+    app.include_router(tasks_router.router, prefix=f"{prefix}/tasks", tags=["tasks"])
+    app.include_router(settings_router.router, prefix=f"{prefix}/settings", tags=["settings"])
+    app.include_router(integrations_router.router, prefix=f"{prefix}/integrations", tags=["integrations"])
 
 
 @app.get("/health", tags=["health"])
+@app.get("/api/health", tags=["health"])
 def health():
     return {"status": "ok"}

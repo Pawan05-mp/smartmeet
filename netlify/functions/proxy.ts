@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------ proxy.ts
-   Netlify Function — forwards every /api/* request to the Python FastAPI
-   backend at BACKEND_API_URL, keeping the backend host private.
+   Netlify Function — forwards /api/* requests to the Python FastAPI backend
+   at BACKEND_API_URL, keeping the backend host private.
 
    Deploy env vars required in Netlify Dashboard:
      BACKEND_API_URL = https://your-backend.onrender.com   (no trailing slash)
@@ -17,25 +17,51 @@ const BACKEND = (process.env.BACKEND_API_URL ?? "").replace(/\/$/, "");
 
 export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext): Promise<HandlerResponse> => {
   if (!BACKEND) {
-    return { statusCode: 503, body: JSON.stringify({ error: "BACKEND_API_URL is not configured." }) };
+    return {
+      statusCode: 503,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ detail: "BACKEND_API_URL is not configured in Netlify environment variables." }),
+    };
   }
 
-  // Strip the /.netlify/functions/proxy prefix; keep /api/<rest>
-  const rawPath = event.path.replace(/^\/.netlify\/functions\/proxy/, "") || "/";
-  const targetUrl = new URL(`${BACKEND}${rawPath}${event.rawQuery ? "?" + event.rawQuery : ""}`);
+  // Ensure path starts with /api
+  let rawPath = event.path.replace(/^\/.netlify\/functions\/proxy/, "") || "/";
+  if (!rawPath.startsWith("/api")) {
+    rawPath = "/api" + (rawPath.startsWith("/") ? rawPath : "/" + rawPath);
+  }
+
+  const query = event.rawQuery ? `?${event.rawQuery}` : "";
+  const targetUrl = new URL(`${BACKEND}${rawPath}${query}`);
 
   const isHttps = targetUrl.protocol === "https:";
   const transport = isHttps ? https : http;
+
+  // Prepare outgoing body buffer
+  let bodyBuffer: Buffer | undefined;
+  if (event.body) {
+    bodyBuffer = event.isBase64Encoded
+      ? Buffer.from(event.body, "base64")
+      : Buffer.from(event.body, "utf-8");
+  }
+
+  // Forward headers, recomputing content-length for accuracy
+  const outgoingHeaders: Record<string, string> = {};
+  for (const [k, v] of Object.entries(event.headers || {})) {
+    const lk = k.toLowerCase();
+    if (lk === "host" || lk === "content-length") continue;
+    if (v) outgoingHeaders[k] = v;
+  }
+  outgoingHeaders["host"] = targetUrl.hostname;
+  if (bodyBuffer) {
+    outgoingHeaders["content-length"] = String(bodyBuffer.length);
+  }
 
   const reqOptions: http.RequestOptions = {
     hostname: targetUrl.hostname,
     port: targetUrl.port || (isHttps ? 443 : 80),
     path: targetUrl.pathname + targetUrl.search,
     method: event.httpMethod,
-    headers: {
-      ...(event.headers as Record<string, string>),
-      host: targetUrl.hostname,
-    },
+    headers: outgoingHeaders,
   };
 
   return new Promise<HandlerResponse>((resolve) => {
@@ -43,31 +69,51 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.on("end", () => {
-        const body = Buffer.concat(chunks);
-        const headers: Record<string, string> = {};
+        const resBody = Buffer.concat(chunks);
+        const resHeaders: Record<string, string> = {};
         for (const [k, v] of Object.entries(res.headers)) {
-          if (Array.isArray(v)) headers[k] = v.join(", ");
-          else if (v) headers[k] = v;
+          if (Array.isArray(v)) resHeaders[k] = v.join(", ");
+          else if (v) resHeaders[k] = v;
         }
-        delete headers["transfer-encoding"];
-        resolve({
-          statusCode: res.statusCode ?? 200,
-          headers,
-          body: body.toString("base64"),
-          isBase64Encoded: true,
-        });
+        delete resHeaders["transfer-encoding"];
+
+        const contentType = (resHeaders["content-type"] || "").toLowerCase();
+        const isBinary =
+          contentType.includes("image") ||
+          contentType.includes("audio") ||
+          contentType.includes("video") ||
+          contentType.includes("pdf") ||
+          contentType.includes("octet-stream") ||
+          contentType.includes("calendar");
+
+        if (isBinary) {
+          resolve({
+            statusCode: res.statusCode ?? 200,
+            headers: resHeaders,
+            body: resBody.toString("base64"),
+            isBase64Encoded: true,
+          });
+        } else {
+          resolve({
+            statusCode: res.statusCode ?? 200,
+            headers: resHeaders,
+            body: resBody.toString("utf-8"),
+            isBase64Encoded: false,
+          });
+        }
       });
     });
 
     req.on("error", (err) => {
       resolve({
         statusCode: 502,
-        body: JSON.stringify({ error: `Backend unreachable: ${err.message}` }),
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ detail: `Backend unreachable: ${err.message}` }),
       });
     });
 
-    if (event.body) {
-      req.write(event.isBase64Encoded ? Buffer.from(event.body, "base64") : event.body);
+    if (bodyBuffer) {
+      req.write(bodyBuffer);
     }
     req.end();
   });
