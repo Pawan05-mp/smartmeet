@@ -1,90 +1,67 @@
-"""Headless UI smoke test using Streamlit's AppTest — exercises every page + the wizard."""
+"""API smoke test — exercises core backend endpoints using FastAPI TestClient."""
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE))
 
-from streamlit.testing.v1 import AppTest  # noqa: E402
-
-PAGES = [":material/dashboard: Dashboard", ":material/upload_file: New Meeting", ":material/folder_open: Meetings", ":material/check_circle: Tasks", ":material/settings: Settings"]
-
-
-def check(at, label):
-    if at.exception:
-        for e in at.exception:
-            print(f"❌ {label}: {e.value}")
-            print(e.stack_trace if hasattr(e, "stack_trace") else "")
-        sys.exit(1)
-    print(f"✅ {label}")
+import db  # noqa: E402
+from main import app  # noqa: E402
 
 
 def main():
-    at = AppTest.from_file(str(BASE / "app.py"), default_timeout=60)
-    at.run()
-    check(at, "auth screen renders")
+    from fastapi.testclient import TestClient
 
-    at.session_state["user"] = {"id": 1, "username": "demo", "email": "demo@smartmeet.local"}
-    at.run()
-    check(at, "dashboard (seeded data)")
+    db.init_db()
+    client = TestClient(app)
 
-    for page in PAGES[1:]:
-        at.session_state["nav_target"] = page
-        at.run()
-        check(at, f"page {page}")
+    # 1. Health check
+    res = client.get("/health")
+    assert res.status_code == 200, f"Health check failed: {res.text}"
+    print("✅ Health check passed")
 
-    # Wizard: paste-transcript path → analyze → review/confirm screen
-    at.session_state["nav_target"] = ":material/upload_file: New Meeting"
-    at.run()
-    sample = (BASE / "samples" / "team_standup.txt").read_text(encoding="utf-8")
-    at.session_state["wiz"] = {"stage": 2, "title": "Smoke test meeting", "transcript": sample,
-                               "source_type": "manual", "engine": "smoke", "language": "auto",
-                               "filename": ""}
-    at.run()
-    check(at, "wizard stage 2 (transcript review)")
+    # 2. Register test user
+    test_user = {"username": "smoketest", "password": "smokepassword123", "email": "smoke@smartmeet.local"}
+    res = client.post("/api/auth/register", json=test_user)
+    if res.status_code == 400 and "already taken" in res.text:
+        pass
+    else:
+        assert res.status_code == 201, f"Register failed: {res.text}"
+    print("✅ Auth register passed")
 
-    analyze_btn = next(b for b in at.button if "Analyze with AI" in b.label)
-    analyze_btn.click()
-    at.run()
-    check(at, "wizard stage 3 (analysis + confirmation table)")
-    assert at.session_state["wiz"]["stage"] == 3, "wizard did not advance to stage 3"
-    analysis = at.session_state["wiz"]["analysis"]
-    print(f"   → {len(analysis['action_items'])} action items, "
-          f"{len(analysis['decisions'])} decisions, follow-up {analysis['follow_up_date']}")
+    # 3. Login to get JWT
+    res = client.post("/api/auth/token", data={"username": test_user["username"], "password": test_user["password"]})
+    assert res.status_code == 200, f"Login failed: {res.text}"
+    token = res.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    print("✅ Auth token generation passed")
 
-    # Confirmation gate: ambiguous owners must block saving (spec 3.6)
-    save_btn = next(b for b in at.button if "Save meeting" in b.label)
-    ambiguous = [it for it in analysis["action_items"] if not it["owner"]]
-    if ambiguous:
-        assert save_btn.disabled, "save must be blocked while owners are unclear"
-        print(f"   → gate OK: save blocked with {len(ambiguous)} unassigned item(s)")
-        # Simulate the user assigning owners in the editable table
-        for it in at.session_state["wiz"]["analysis"]["action_items"]:
-            if not it["owner"]:
-                it["owner"] = "Priya"
-                it["owner_confidence"] = "high"
-        at.run()
-        check(at, "owners assigned by user")
+    # 4. Current user /me
+    res = client.get("/api/auth/me", headers=headers)
+    assert res.status_code == 200 and res.json()["username"] == test_user["username"]
+    print("✅ /api/auth/me passed")
 
-    import db
-    before = len(db.list_meetings(1))
-    confirm = next(c for c in at.checkbox if "I confirm" in c.label)
-    confirm.check()
-    at.run()
-    check(at, "confirmation checkbox")
-    save_btn = next(b for b in at.button if "Save meeting" in b.label)
-    assert not save_btn.disabled, "save button should be enabled after confirmation"
-    save_btn.click()
-    at.run()
-    check(at, "save meeting & tasks")
-    after = len(db.list_meetings(1))
-    assert after == before + 1, f"meeting not saved ({before} → {after})"
-    print(f"   → meeting saved ({before} → {after} meetings)")
+    # 5. Dashboard
+    res = client.get("/api/dashboard", headers=headers)
+    assert res.status_code == 200
+    print("✅ /api/dashboard passed")
 
-    # Clean up smoke-test meeting
-    meetings = db.list_meetings(1)
-    db.delete_meeting(meetings[0].id, 1)
-    print("🎉 All UI smoke tests passed.")
+    # 6. Sample transcript
+    res = client.get("/api/meetings/sample/team_standup", headers=headers)
+    assert res.status_code == 200
+    sample_text = res.json()["transcript"]
+    print("✅ /api/meetings/sample passed")
+
+    # 7. Analyze transcript (demo mode)
+    res = client.post("/api/meetings/analyze", json={"transcript": sample_text, "force_mock": True}, headers=headers)
+    assert res.status_code == 200
+    analysis = res.json()
+    assert "action_items" in analysis
+    print(f"✅ /api/meetings/analyze passed ({len(analysis['action_items'])} items extracted)")
+
+    print("🎉 All API smoke tests passed.")
 
 
 if __name__ == "__main__":
