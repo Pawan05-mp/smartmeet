@@ -298,7 +298,7 @@ def transcribe(path: Path, language: Optional[str] = None) -> dict:
         raise TranscriptionError(
             "Whisper produced an empty transcript — the recording may be silent or unintelligible.")
 
-    result = {"text": text, "language": detected, "engine": engine,
+    result = {"text": text, "transcript": text, "language": detected, "engine": engine,
               "model": model_label, "cached": False}
     cache_file.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     return result

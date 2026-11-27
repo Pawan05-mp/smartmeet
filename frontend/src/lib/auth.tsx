@@ -38,7 +38,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [loading, setLoading] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
-      return !localStorage.getItem("sm_token");
+      const t = localStorage.getItem("sm_token");
+      const u = localStorage.getItem("sm_user");
+      if (t && !u) return true;
+      return false;
     }
     return true;
   });
@@ -77,9 +80,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("sm_token", accessToken);
     setToken(accessToken);
 
-    const me = await authApi.me();
-    setUser(me.data);
-    localStorage.setItem("sm_user", JSON.stringify(me.data));
+    if (r.data.user) {
+      setUser(r.data.user);
+      localStorage.setItem("sm_user", JSON.stringify(r.data.user));
+    } else {
+      try {
+        const me = await authApi.me();
+        setUser(me.data);
+        localStorage.setItem("sm_user", JSON.stringify(me.data));
+      } catch {
+        const fallbackUser: UserResponse = { id: 1, username, email: "" };
+        setUser(fallbackUser);
+        localStorage.setItem("sm_user", JSON.stringify(fallbackUser));
+      }
+    }
   };
 
   const register = async (username: string, password: string, email?: string) => {

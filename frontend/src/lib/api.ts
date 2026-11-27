@@ -26,7 +26,7 @@ apiClient.interceptors.request.use((cfg) => {
 });
 
 // ------------------------------------------------------------------ Auth
-export interface TokenResponse { access_token: string; token_type: string }
+export interface TokenResponse { access_token: string; token_type: string; user?: UserResponse }
 export interface UserResponse { id: number; username: string; email: string }
 
 export const authApi = {

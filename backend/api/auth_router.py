@@ -21,6 +21,12 @@ class RegisterRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    user: Optional[UserResponse] = None
+
+
+class LoginJsonRequest(BaseModel):
+    username: str
+    password: str
 
 
 class UserResponse(BaseModel):
@@ -52,7 +58,24 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
         {"sub": str(user["id"])},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
-    return {"access_token": token, "token_type": "bearer"}
+    return {"access_token": token, "token_type": "bearer", "user": user}
+
+
+@router.post("/login", response_model=TokenResponse)
+def login_json(body: LoginJsonRequest):
+    """JSON login endpoint for web clients."""
+    user = auth_core.authenticate(body.username, body.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = create_access_token(
+        {"sub": str(user["id"])},
+        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+    return {"access_token": token, "token_type": "bearer", "user": user}
 
 
 @router.get("/me", response_model=UserResponse)

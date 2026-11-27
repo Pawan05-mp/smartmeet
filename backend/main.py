@@ -19,8 +19,14 @@ from api import auth_router, dashboard_router, integrations_router, meetings_rou
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialise the SQLite database on startup."""
+    """Initialise the SQLite database on startup and ensure demo data exists."""
     db.init_db()
+    try:
+        from scripts.seed_demo import ensure_demo_user
+        ensure_demo_user()
+    except Exception as exc:
+        import logging
+        logging.getLogger("uvicorn").warning(f"Could not auto-seed demo user: {exc}")
     yield
 
 
@@ -37,15 +43,21 @@ app = FastAPI(
 _raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [o.strip() for o in _raw_origins.replace(",", " ").split() if o.strip()]
 if not allowed_origins or "*" in allowed_origins:
-    allowed_origins = ["*"]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"^https?://.*",
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+else:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 # ---------------------------------------------------------------------------
 # Routers — mounted with /api prefix AND without /api prefix for complete resilience

@@ -115,7 +115,15 @@ async def upload_meeting(
         raise HTTPException(status_code=500, detail=f"Transcription failed: {e}")
 
     source_type = "video" if ext in config.VIDEO_EXTS else "audio"
-    return UploadResponse(source_type=source_type, **result)
+    transcript_text = result.get("transcript") or result.get("text") or ""
+    return UploadResponse(
+        transcript=transcript_text,
+        language=result.get("language", language),
+        engine=result.get("engine", "whisper"),
+        model=result.get("model", ""),
+        cached=result.get("cached", False),
+        source_type=source_type,
+    )
 
 
 # ------------------------------------------------------------------ POST /analyze

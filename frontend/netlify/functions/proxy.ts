@@ -13,7 +13,7 @@ import https from "https";
 import http from "http";
 import { URL } from "url";
 
-const BACKEND = (process.env.BACKEND_API_URL ?? "").replace(/\/$/, "");
+const BACKEND = (process.env.BACKEND_API_URL ?? "").replace(/\/+$/, "").replace(/\/api$/, "");
 
 export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext): Promise<HandlerResponse> => {
   if (!BACKEND) {
@@ -24,14 +24,16 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
     };
   }
 
-  // Ensure path starts with /api
+  // Normalize path so it always routes cleanly to /api/* on the backend
   let rawPath = event.path.replace(/^\/.netlify\/functions\/proxy/, "") || "/";
-  if (!rawPath.startsWith("/api")) {
-    rawPath = "/api" + (rawPath.startsWith("/") ? rawPath : "/" + rawPath);
+  rawPath = rawPath.replace(/^\/api/, "");
+  if (!rawPath.startsWith("/")) {
+    rawPath = "/" + rawPath;
   }
+  const finalPath = "/api" + rawPath;
 
   const query = event.rawQuery ? `?${event.rawQuery}` : "";
-  const targetUrl = new URL(`${BACKEND}${rawPath}${query}`);
+  const targetUrl = new URL(`${BACKEND}${finalPath}${query}`);
 
   const isHttps = targetUrl.protocol === "https:";
   const transport = isHttps ? https : http;
