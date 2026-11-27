@@ -1,0 +1,11 @@
+{
+  "name": "smartmeet-netlify-functions",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "@netlify/functions": "^2.6.0",
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.0",
+    "esbuild": "^0.21.0"
+  }
+}

@@ -1,0 +1,14 @@
+Priya: Okay everyone, let's get started with the weekly product sync. Today we need to cover the launch timeline, the marketing budget and the API migration status.
+Arjun: Quick update on the API migration. We are about seventy percent done, but the authentication bug is still blocking the staging environment. I will fix the authentication bug by tomorrow.
+Priya: Good. Arjun, can you also document the new endpoints for the mobile team by Friday?
+Arjun: Yes, I will send the API documentation to the mobile team by Friday.
+Sarah: On marketing, we decided to go with the phased rollout instead of a big-bang launch. The revised marketing budget of twelve thousand dollars was approved.
+Mike: Great. Can you prepare the launch checklist by next Monday, Sarah?
+Sarah: Sure, I will prepare the launch checklist by next Monday.
+Priya: We need to book a usability testing session with five customers before the launch.
+Mike: I'll draft the customer announcement email by November 24. Also, the onboarding funnel analysis is ready, activation dropped from 42 to 35 percent last month.
+Priya: That drop is concerning. Sarah will investigate the onboarding funnel drop and share findings by the end of the month.
+Arjun: Agreed, we should also finalize the pricing page copy this week. I can take care of the pricing page copy by Thursday.
+Priya: Perfect. Let's lock the launch date, confirmed for December 5.
+Sarah: One more thing, we should schedule the next follow-up sync on November 25 at 10 AM.
+Priya: Done. Thanks everyone, great meeting.

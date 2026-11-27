@@ -1,0 +1,17 @@
+# SMARTMEET — standalone backend container deployment.
+# Usage:  cp backend/.env.example backend/.env  →  docker compose up -d
+services:
+  smartmeet-backend:
+    build: ./backend
+    container_name: smartmeet-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - smartmeet_data:/app/data   # SQLite DB, uploads, transcription cache
+    restart: unless-stopped
+
+volumes:
+  smartmeet_data:
+

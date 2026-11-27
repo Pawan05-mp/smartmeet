@@ -1,0 +1,24 @@
+# SMARTMEET backend dependencies
+fastapi>=0.111
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9       # file upload support
+SQLAlchemy>=2.0
+bcrypt>=4.0
+openai>=1.30                  # OpenAI-compatible SDK used for GroqCloud
+python-dotenv>=1.0
+requests>=2.31
+icalendar>=5.0
+pandas>=2.0
+python-dateutil>=2.8
+python-jose[cryptography]>=3.3  # JWT tokens for stateless auth
+
+# Local Whisper engine — lightweight CTranslate2 runtime (default)
+faster-whisper>=1.0
+
+# Reference PyTorch implementation — uncomment to use instead
+# openai-whisper
+# torch
+
+# NOTE: FFmpeg must be installed on the system
+#   Render/Railway/Fly.io: add an apt buildpack or use the ffmpeg-python package
+#   Docker: installed in the Dockerfile via apt-get

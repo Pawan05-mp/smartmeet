@@ -1,0 +1,28 @@
+# ============================================================
+# netlify.toml — repo root
+# ============================================================
+
+[build]
+  base    = "frontend"
+  command = "npm run build"
+  publish = "frontend/out"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# ---- Netlify Functions (TypeScript proxy) -------------------
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# ---- Redirect all /api/* to the proxy function --------------
+[[redirects]]
+  from   = "/api/*"
+  to     = "/.netlify/functions/proxy/:splat"
+  status = 200
+
+# ---- SPA client-side routing --------------------------------
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200

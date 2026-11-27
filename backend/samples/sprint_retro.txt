@@ -1,0 +1,10 @@
+Elena: Let's run the sprint retrospective. Overall velocity improved this sprint, but the deployment pipeline failed twice last week.
+Raj: The pipeline failures were caused by flaky integration tests. I will stabilize the integration test suite by Friday.
+Elena: We agreed to adopt trunk-based development starting next sprint.
+Tom: The customer dashboard redesign got positive feedback, but loading time is still above three seconds on mobile.
+Elena: Tom, can you profile the dashboard performance and share a report by next Wednesday?
+Tom: Yes, I will share the performance report by next Wednesday.
+Raj: We need to update the incident response runbook before the holiday freeze.
+Elena: Good point. We decided to freeze production changes from December 20. I'll send the freeze calendar invite by tomorrow.
+Tom: Let's do the next retro follow-up on December 2.
+Elena: Thanks team, that's a wrap.
