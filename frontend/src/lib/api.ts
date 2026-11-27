@@ -14,7 +14,13 @@ export const apiClient = axios.create({ baseURL: BASE });
 apiClient.interceptors.request.use((cfg) => {
   if (typeof window !== "undefined") {
     const token = localStorage.getItem("sm_token");
-    if (token) cfg.headers.Authorization = `Bearer ${token}`;
+    if (token) {
+      if (cfg.headers && typeof (cfg.headers as any).set === "function") {
+        (cfg.headers as any).set("Authorization", `Bearer ${token}`);
+      } else if (cfg.headers) {
+        cfg.headers["Authorization"] = `Bearer ${token}`;
+      }
+    }
   }
   return cfg;
 });

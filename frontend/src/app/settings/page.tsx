@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { Save, TestTube, RefreshCw } from "lucide-react";
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
   const { data: s, isLoading } = useQuery({
     queryKey: ["settings"],
@@ -15,8 +15,8 @@ export default function SettingsPage() {
     enabled: !!user,
   });
 
+  if (loading || isLoading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
   if (!user) { router.push("/login"); return null; }
-  if (isLoading) return <div className="text-slate-400">Loading…</div>;
   if (!s) return null;
 
   return (

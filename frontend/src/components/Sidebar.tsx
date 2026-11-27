@@ -18,12 +18,12 @@ const NAV = [
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
 
   const handleLogout = () => { logout(); router.push("/login"); };
 
-  // Don't render sidebar on auth pages
-  if (!user) return null;
+  // Don't render sidebar on auth pages or while initial auth checking
+  if (!user || loading) return null;
 
   return (
     <aside className="flex flex-col w-56 min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 border-r border-slate-800 shrink-0">

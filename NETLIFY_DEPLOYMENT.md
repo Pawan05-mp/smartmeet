@@ -100,10 +100,10 @@ netlify deploy --prod
 3. Set **Base directory** to `frontend/`, **Build command** to `npm run build`, **Publish directory** to `frontend/out`.
 4. Under **Site configuration → Environment variables**, add:
 
-| Variable | Value |
-|----------|-------|
-| `BACKEND_API_URL` | `https://smartmeet-api.onrender.com` |
-| `NEXT_PUBLIC_API_BASE` | `/api` |
+| Variable | Value | Notes |
+|----------|-------|-------|
+| `BACKEND_API_URL` | `https://smartmeet-ejow.onrender.com` | Used by Netlify serverless proxy |
+| `NEXT_PUBLIC_API_BASE` | `/api` *(or `https://smartmeet-ejow.onrender.com/api`)* | Use direct Render URL if uploading audio > 6 MB or for files needing >10s processing |
 
 5. Deploy!
 

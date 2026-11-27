@@ -15,12 +15,13 @@ const LANGUAGES: Record<string, string> = {
 };
 
 export default function UploadPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
   const [stage, setStage] = useState<Stage>(1);
   const [wiz, setWiz] = useState<Record<string, any>>({});
   const [err, setErr] = useState("");
 
+  if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
   if (!user) { router.push("/login"); return null; }
 
   const reset = () => { setStage(1); setWiz({}); setErr(""); };

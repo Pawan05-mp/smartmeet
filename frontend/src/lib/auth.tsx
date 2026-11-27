@@ -14,29 +14,72 @@ interface AuthCtx {
 const AuthContext = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserResponse | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Synchronously initialize token and user from localStorage to eliminate logout on refresh
+  const [token, setToken] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("sm_token");
+    }
+    return null;
+  });
+
+  const [user, setUser] = useState<UserResponse | null>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("sm_user");
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          return null;
+        }
+      }
+    }
+    return null;
+  });
+
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return !localStorage.getItem("sm_token");
+    }
+    return true;
+  });
 
   useEffect(() => {
-    const stored = typeof window !== "undefined" ? localStorage.getItem("sm_token") : null;
-    if (stored) {
-      setToken(stored);
-      authApi.me().then(r => setUser(r.data)).catch(() => {
-        localStorage.removeItem("sm_token");
-        setToken(null);
-      }).finally(() => setLoading(false));
-    } else {
+    const storedToken = localStorage.getItem("sm_token");
+    if (!storedToken) {
       setLoading(false);
+      return;
     }
+
+    // Verify token with backend
+    authApi
+      .me()
+      .then((r) => {
+        setUser(r.data);
+        localStorage.setItem("sm_user", JSON.stringify(r.data));
+      })
+      .catch((err) => {
+        // ONLY log out if the backend explicitly rejected credentials with 401
+        if (err?.response?.status === 401) {
+          localStorage.removeItem("sm_token");
+          localStorage.removeItem("sm_user");
+          setToken(null);
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   const login = async (username: string, password: string) => {
     const r = await authApi.login(username, password);
-    localStorage.setItem("sm_token", r.data.access_token);
-    setToken(r.data.access_token);
+    const accessToken = r.data.access_token;
+    localStorage.setItem("sm_token", accessToken);
+    setToken(accessToken);
+
     const me = await authApi.me();
     setUser(me.data);
+    localStorage.setItem("sm_user", JSON.stringify(me.data));
   };
 
   const register = async (username: string, password: string, email?: string) => {
@@ -46,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     localStorage.removeItem("sm_token");
+    localStorage.removeItem("sm_user");
     setToken(null);
     setUser(null);
   };
