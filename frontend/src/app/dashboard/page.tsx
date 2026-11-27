@@ -18,8 +18,6 @@ export default function DashboardPage() {
     enabled: !!user,
   });
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
-  if (!user) { router.push("/login"); return null; }
   if (isLoading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
   if (error || !data) return <div className="text-red-600">Failed to load dashboard.</div>;
 

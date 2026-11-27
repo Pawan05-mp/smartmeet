@@ -22,7 +22,6 @@ export default function UploadPage() {
   const [err, setErr] = useState("");
 
   if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
-  if (!user) { router.push("/login"); return null; }
 
   const reset = () => { setStage(1); setWiz({}); setErr(""); };
 

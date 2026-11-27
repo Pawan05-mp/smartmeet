@@ -16,7 +16,6 @@ export default function SettingsPage() {
   });
 
   if (loading || isLoading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
-  if (!user) { router.push("/login"); return null; }
   if (!s) return null;
 
   return (
