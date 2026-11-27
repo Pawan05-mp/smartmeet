@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard, Upload, FolderOpen, CheckCircle, Settings, Mic,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { settingsApi } from "@/lib/api";
 import { clsx } from "clsx";
 
 const NAV = [
@@ -18,6 +20,12 @@ const NAV = [
 export function Sidebar() {
   const pathname = usePathname();
   const { user } = useAuth();
+
+  const { data: status } = useQuery({
+    queryKey: ["sidebar-status"],
+    queryFn: () => settingsApi.get().then(r => r.data),
+    staleTime: 60000,
+  });
 
   return (
     <aside className="flex flex-col w-56 min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 border-r border-slate-800 shrink-0">
@@ -57,6 +65,23 @@ export function Sidebar() {
           );
         })}
       </nav>
+
+      {/* System Status (matching original Streamlit sidebar) */}
+      <div className="px-5 py-4 border-t border-slate-800 text-xs text-slate-400 space-y-1.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">System status</p>
+        <p className="flex items-center gap-1.5">
+          <span className="text-indigo-400">⚡</span>
+          <span>AI: {status?.ai?.groq_key_configured ? "GroqCloud" : "demo mode"}</span>
+        </p>
+        <p className="flex items-center gap-1.5 truncate">
+          <span className="text-indigo-400">🎙</span>
+          <span className="truncate">Whisper: {status?.transcription?.engine || "auto"} ({status?.transcription?.model || "base"})</span>
+        </p>
+        <p className="flex items-center gap-1.5">
+          <span className="text-indigo-400">🎬</span>
+          <span>FFmpeg: {status?.transcription?.ffmpeg ? "✓ available" : "✕ missing"}</span>
+        </p>
+      </div>
     </aside>
   );
 }
