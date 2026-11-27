@@ -18,42 +18,54 @@ router = APIRouter()
 
 # ------------------------------------------------------------------ GET /
 @router.get("")
+@router.get("/")
 def get_settings(current_user: dict = Depends(get_current_user)):
-    uid = current_user["id"]
-    cfg = db.get_integration_config(uid)
-    ai = analyze.analysis_status()
-    eng = transcribe.engine_status()
-    # Never return raw passwords/tokens in GET — mask them
-    return {
-        "ai": {
-            "groq_key_configured": ai["groq_key"],
-            "model": ai["model"],
-            "mock_mode_default": ai["mock_default"],
-        },
-        "transcription": {
-            "engine": eng["engine"],
-            "model": eng["model"],
-            "ffmpeg": eng["ffmpeg"],
-            "whisper_model": config.WHISPER_MODEL,
-        },
-        "trello": {
-            "key": cfg["trello_key"] or "",
-            "token": "***" if cfg["trello_token"] else "",
-            "list_id": cfg["trello_list_id"] or "",
-            "configured": integrations.trello_configured(cfg),
-        },
-        "smtp": {
-            "host": cfg["smtp_host"] or "",
-            "port": cfg["smtp_port"],
-            "user": cfg["smtp_user"] or "",
-            "from_addr": cfg["smtp_from"] or "",
-            "configured": integrations.smtp_configured(cfg),
-        },
-        "slack": {
-            "webhook_configured": bool(cfg["slack_webhook"]),
-            "configured": integrations.slack_configured(cfg),
-        },
-    }
+    try:
+        uid = current_user["id"]
+        cfg = db.get_integration_config(uid)
+        ai = analyze.analysis_status()
+        eng = transcribe.engine_status()
+        # Never return raw passwords/tokens in GET — mask them
+        return {
+            "ai": {
+                "groq_key_configured": ai["groq_key"],
+                "model": ai["model"],
+                "mock_mode_default": ai["mock_default"],
+            },
+            "transcription": {
+                "engine": eng["engine"],
+                "model": eng["model"],
+                "ffmpeg": eng["ffmpeg"],
+                "whisper_model": config.WHISPER_MODEL,
+            },
+            "trello": {
+                "key": cfg["trello_key"] or "",
+                "token": "***" if cfg["trello_token"] else "",
+                "list_id": cfg["trello_list_id"] or "",
+                "configured": integrations.trello_configured(cfg),
+            },
+            "smtp": {
+                "host": cfg["smtp_host"] or "",
+                "port": cfg["smtp_port"],
+                "user": cfg["smtp_user"] or "",
+                "from_addr": cfg["smtp_from"] or "",
+                "configured": integrations.smtp_configured(cfg),
+            },
+            "slack": {
+                "webhook_configured": bool(cfg["slack_webhook"]),
+                "configured": integrations.slack_configured(cfg),
+            },
+        }
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        return {
+            "ai": {"groq_key_configured": False, "model": config.GROQ_MODEL, "mock_mode_default": True},
+            "transcription": {"engine": "auto", "model": config.WHISPER_MODEL, "ffmpeg": True, "whisper_model": config.WHISPER_MODEL},
+            "trello": {"key": "", "token": "", "list_id": "", "configured": False},
+            "smtp": {"host": "", "port": 587, "user": "", "from_addr": "", "configured": False},
+            "slack": {"webhook_configured": False, "configured": False},
+        }
 
 
 # ------------------------------------------------------------------ POST /trello

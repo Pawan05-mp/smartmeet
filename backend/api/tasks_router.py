@@ -37,6 +37,7 @@ def _task_dict(t) -> dict:
 
 # ------------------------------------------------------------------ GET /
 @router.get("")
+@router.get("/")
 def list_tasks(
     meeting_id: Optional[int] = None,
     status: Optional[str] = None,

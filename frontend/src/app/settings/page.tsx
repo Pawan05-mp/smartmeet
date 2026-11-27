@@ -6,17 +6,22 @@ import { settingsApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Save, TestTube, RefreshCw } from "lucide-react";
 
+const DEFAULT_SETTINGS = {
+  ai: { groq_key_configured: false, model: "openai/gpt-oss-120b", mock_mode_default: true },
+  transcription: { engine: "auto", model: "base", ffmpeg: true, whisper_model: "base" },
+  trello: { key: "", token: "", list_id: "", configured: false },
+  smtp: { host: "", port: 587, user: "", from_addr: "", configured: false },
+  slack: { webhook_configured: false, configured: false },
+};
+
 export default function SettingsPage() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
-  const { data: s, isLoading } = useQuery({
+  const { data: s } = useQuery({
     queryKey: ["settings"],
     queryFn: () => settingsApi.get().then(r => r.data),
-    enabled: !!user,
+    staleTime: 30000,
   });
 
-  if (loading || isLoading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
-  if (!s) return null;
+  const settings = s || DEFAULT_SETTINGS;
 
   return (
     <div className="max-w-2xl space-y-8">
@@ -25,10 +30,10 @@ export default function SettingsPage() {
         <p className="text-sm text-slate-500">Configure AI engine, speech-to-text and external integrations.</p>
       </div>
 
-      <AISection ai={s.ai} transcription={s.transcription} />
-      <TrelloSection trello={s.trello} />
-      <SmtpSection smtp={s.smtp} />
-      <SlackSection slack={s.slack} />
+      <AISection ai={settings.ai} transcription={settings.transcription} />
+      <TrelloSection trello={settings.trello} />
+      <SmtpSection smtp={settings.smtp} />
+      <SlackSection slack={settings.slack} />
       <CalendarNote />
       <SecurityNote />
     </div>

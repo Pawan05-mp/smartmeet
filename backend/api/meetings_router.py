@@ -203,6 +203,7 @@ def save_meeting(body: SaveMeetingRequest, current_user: dict = Depends(get_curr
 
 # ------------------------------------------------------------------ GET /
 @router.get("")
+@router.get("/")
 def list_meetings(current_user: dict = Depends(get_current_user)):
     uid = current_user["id"]
     meetings = db.list_meetings(uid)

@@ -79,6 +79,39 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
         }
         delete resHeaders["transfer-encoding"];
 
+        // Follow backend redirects (e.g. trailing slash 307/308 redirects)
+        if (
+          res.statusCode &&
+          [301, 302, 307, 308].includes(res.statusCode) &&
+          res.headers.location
+        ) {
+          const redirectUrl = new URL(res.headers.location, targetUrl);
+          const redirectTransport = redirectUrl.protocol === "https:" ? https : http;
+          const redirectOptions: http.RequestOptions = {
+            hostname: redirectUrl.hostname,
+            port: redirectUrl.port || (redirectUrl.protocol === "https:" ? 443 : 80),
+            path: redirectUrl.pathname + redirectUrl.search,
+            method: event.httpMethod,
+            headers: outgoingHeaders,
+          };
+          const redirReq = redirectTransport.request(redirectOptions, (redirRes) => {
+            const redirChunks: Buffer[] = [];
+            redirRes.on("data", (c: Buffer) => redirChunks.push(c));
+            redirRes.on("end", () => {
+              const finalBody = Buffer.concat(redirChunks);
+              resolve({
+                statusCode: redirRes.statusCode ?? 200,
+                headers: { "content-type": redirRes.headers["content-type"] || "application/json" },
+                body: finalBody.toString("utf-8"),
+                isBase64Encoded: false,
+              });
+            });
+          });
+          if (bodyBuffer) redirReq.write(bodyBuffer);
+          redirReq.end();
+          return;
+        }
+
         const contentType = (resHeaders["content-type"] || "").toLowerCase();
         const isBinary =
           contentType.includes("image") ||

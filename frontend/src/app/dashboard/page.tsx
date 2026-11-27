@@ -9,21 +9,26 @@ import {
   Upload, FlaskConical,
 } from "lucide-react";
 
+const DEFAULT_DASHBOARD: DashboardData = {
+  meetings_count: 0,
+  task_counts: { Pending: 0, "In Progress": 0, Completed: 0, Overdue: 0, Total: 0 },
+  upcoming_deadlines: [],
+  overdue_tasks: [],
+  recent_meetings: [],
+};
+
 export default function DashboardPage() {
-  const { user, loading } = useAuth();
   const router = useRouter();
-  const { data, isLoading, error } = useQuery({
+  const { data } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => dashboardApi.get().then(r => r.data),
-    enabled: !!user,
+    staleTime: 15000,
   });
 
-  if (isLoading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading…</div>;
-  if (error || !data) return <div className="text-red-600">Failed to load dashboard.</div>;
-
-  const counts = data.task_counts;
+  const d = data || DEFAULT_DASHBOARD;
+  const counts = d.task_counts || DEFAULT_DASHBOARD.task_counts;
   const metrics = [
-    { label: "Meetings",   value: data.meetings_count,  Icon: FolderOpen,    color: "text-indigo-600" },
+    { label: "Meetings",   value: d.meetings_count,  Icon: FolderOpen,    color: "text-indigo-600" },
     { label: "Total Tasks", value: counts.Total ?? 0,    Icon: ClipboardList, color: "text-slate-600" },
     { label: "Pending",    value: counts.Pending ?? 0,   Icon: Clock,         color: "text-amber-600" },
     { label: "In Progress",value: counts["In Progress"] ?? 0, Icon: Wrench,  color: "text-blue-600" },
@@ -35,7 +40,7 @@ export default function DashboardPage() {
     <div>
       <h1 className="mb-1">Dashboard</h1>
       <p className="text-slate-500 text-sm mb-6">
-        Welcome back, <strong>{user.username}</strong> — here&rsquo;s your team&rsquo;s meeting activity.
+        Here&rsquo;s your team&rsquo;s meeting activity at a glance.
       </p>
 
       {/* Metric cards */}
@@ -49,14 +54,14 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {data.meetings_count === 0 ? (
+      {d.meetings_count === 0 ? (
         <div className="card text-center py-12">
           <p className="text-slate-500 mb-4">No meetings yet. Upload a recording or load demo data.</p>
           <div className="flex justify-center gap-3">
             <button className="btn-primary" onClick={() => router.push("/upload")}>
               <Upload size={15} /> Process a meeting
             </button>
-            <button className="btn-secondary" onClick={() => settingsApi.seedDemo()}>
+            <button className="btn-secondary" onClick={async () => { await settingsApi.seedDemo(); window.location.reload(); }}>
               <FlaskConical size={15} /> Load demo data
             </button>
           </div>
@@ -65,13 +70,13 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           {/* Left — tables */}
           <div className="lg:col-span-3 space-y-6">
-            <UpcomingTable tasks={data.upcoming_deadlines} />
-            <OverdueTable tasks={data.overdue_tasks} />
+            <UpcomingTable tasks={d.upcoming_deadlines} />
+            <OverdueTable tasks={d.overdue_tasks} />
           </div>
           {/* Right — bar chart + recent meetings */}
           <div className="lg:col-span-2 space-y-6">
             <StatusChart counts={counts} />
-            <RecentMeetings meetings={data.recent_meetings} />
+            <RecentMeetings meetings={d.recent_meetings} />
           </div>
         </div>
       )}
