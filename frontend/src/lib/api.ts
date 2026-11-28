@@ -8,6 +8,12 @@ import axios from "axios";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
 
+// Direct backend URL — used for large file uploads to bypass the Netlify proxy
+// 6 MB body limit.  Set NEXT_PUBLIC_BACKEND_URL in Netlify env vars to your
+// Render backend URL e.g. https://smartmeet-ejow.onrender.com
+// Falls back to BASE (the proxy) when not configured.
+const DIRECT_BACKEND = (process.env.NEXT_PUBLIC_BACKEND_URL ?? "").replace(/\/+$/, "");
+
 export const apiClient = axios.create({ baseURL: BASE });
 
 // Inject JWT on every request
@@ -92,9 +98,12 @@ export const meetingsApi = {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("language", language);
-    return apiClient.post<{
+    // Use the direct backend URL to bypass Netlify Function's 6 MB body limit.
+    // Falls back to the proxy if NEXT_PUBLIC_BACKEND_URL is not set.
+    const uploadBase = DIRECT_BACKEND ? `${DIRECT_BACKEND}/api` : BASE;
+    return axios.post<{
       transcript: string; language: string; engine: string; model: string; cached: boolean; source_type: string;
-    }>("/meetings/upload", fd);
+    }>(`${uploadBase}/meetings/upload`, fd);
   },
   analyze: (transcript: string, meeting_date?: string, force_mock?: boolean) =>
     apiClient.post<ActionItem[] & { summary: string; topics: string[]; key_discussions: string[]; decisions: string[]; follow_up_date: string | null; mode: string }>(

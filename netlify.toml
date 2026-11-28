@@ -9,6 +9,10 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # Set these in Netlify Dashboard → Site → Environment Variables:
+  #   NEXT_PUBLIC_API_BASE      = /api  (default, routes through proxy)
+  #   NEXT_PUBLIC_BACKEND_URL   = https://smartmeet-ejow.onrender.com  (direct, for uploads)
+  #   BACKEND_API_URL           = https://smartmeet-ejow.onrender.com  (used by proxy function)
 
 # ---- Netlify Functions (TypeScript proxy) -------------------
 [functions]
