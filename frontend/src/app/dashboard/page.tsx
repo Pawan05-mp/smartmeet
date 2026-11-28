@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { dashboardApi, settingsApi } from "@/lib/api";
+import { dashboardApi, settingsApi, DashboardData } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
