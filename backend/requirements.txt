@@ -12,13 +12,17 @@ pandas>=2.0
 python-dateutil>=2.8
 python-jose[cryptography]>=3.3  # JWT tokens for stateless auth
 
-# Local Whisper engine — lightweight CTranslate2 runtime (default)
-faster-whisper>=1.0
+# Local Whisper engines (optional — the app works fine with Groq only)
+# faster-whisper requires ctranslate2 C++ binaries that often fail to build on
+# Render/cloud free tiers.  Uncomment ONLY if you have a custom build environment
+# that provides ctranslate2 wheels (e.g. a GPU Docker image).
+# faster-whisper>=1.0
 
-# Reference PyTorch implementation — uncomment to use instead
+# Reference PyTorch implementation — also optional
 # openai-whisper
 # torch
 
 # NOTE: FFmpeg must be installed on the system
-#   Render/Railway/Fly.io: add an apt buildpack or use the ffmpeg-python package
-#   Docker: installed in the Dockerfile via apt-get
+#   Docker: installed automatically via apt-get in the Dockerfile
+#   Render native Python: add FFmpeg via a Render apt buildpack or
+#     set TRANSCRIBE_ENGINE=groq and rely on Groq Whisper instead.

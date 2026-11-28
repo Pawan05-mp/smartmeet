@@ -20,13 +20,22 @@ from api import auth_router, dashboard_router, integrations_router, meetings_rou
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialise the SQLite database on startup and ensure demo data exists."""
+    import logging
+    import traceback
+    _log = logging.getLogger("uvicorn")
     db.init_db()
     try:
         from scripts.seed_demo import ensure_demo_user
-        ensure_demo_user()
+        user = ensure_demo_user()
+        if user:
+            _log.info(f"Demo workspace ready (user id={user.id})")
+        else:
+            _log.warning("ensure_demo_user returned None — demo account may be missing")
     except Exception as exc:
-        import logging
-        logging.getLogger("uvicorn").warning(f"Could not auto-seed demo user: {exc}")
+        _log.warning(
+            f"Could not auto-seed demo user: {exc}\n"
+            + traceback.format_exc()
+        )
     yield
 
 

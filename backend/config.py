@@ -7,7 +7,11 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env", override=True)
 
-DATA_DIR = BASE_DIR / "data"
+# Data directory: use DATABASE_URL env var as a directory override so a
+# Render persistent disk (e.g. mounted at /var/data) can be used instead of
+# the ephemeral container filesystem.
+_data_env = os.getenv("DATA_DIR", "").strip()
+DATA_DIR = Path(_data_env) if _data_env else BASE_DIR / "data"
 UPLOAD_DIR = DATA_DIR / "uploads"
 CACHE_DIR = DATA_DIR / "cache"
 for _d in (DATA_DIR, UPLOAD_DIR, CACHE_DIR):
